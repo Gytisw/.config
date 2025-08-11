@@ -1,0 +1,41 @@
+# Full config for Catppuccin Mocha
+
+format = """
+$username\
+$hostname\
+$directory\
+$git_branch\
+$git_state\
+$git_status\
+$cmd_duration\
+$line_break\
+$character"""
+
+[username]
+show_always = true
+style_user = "bg:#1e1e2e"
+style_root = "bg:#1e1e2e"
+format = '[$user]($style) '
+
+[hostname]
+ssh_only = false
+style = "bg:#1e1e2e"
+format = 'on [$hostname]($style) '
+disabled = false
+
+[directory]
+style = "bold #89b4fa"
+
+[git_branch]
+style = "bold #a6e3a1"
+
+[git_status]
+style = "bold #f9e2af"
+
+[cmd_duration]
+style = "bold #f5c2e7"
+
+[character]
+success_symbol = '[➜](bold #a6e3a1)'
+error_symbol = '[➜](bold #f38ba8)'
+
