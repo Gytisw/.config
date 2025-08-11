@@ -1,0 +1,169 @@
+# --- Section 1: Custom Welcome MOTD ---
+# This function runs on every new shell session.
+
+display_motd() {
+    # --- Catppuccin Mocha Color Palette (Robust Definition) ---
+    PINK=$(printf '\033[38;2;245;194;231m')
+    MAUVE=$(printf '\033[38;2;203;166;247m')
+    RED=$(printf '\033[38;2;243;139;168m')
+    GREEN=$(printf '\033[38;2;166;227;161m')
+    YELLOW=$(printf '\033[38;2;249;226;175m')
+    BLUE=$(printf '\033[38;2;137;180;250m')
+    LAVENDER=$(printf '\033[38;2;180;190;254m')
+    TEXT=$(printf '\033[38;2;205;214;244m')
+    SUBTEXT1=$(printf '\033[38;2;186;194;222m')
+    NC=$(printf '\033[0m') # No Color
+
+    # --- Get and Process Dynamic Info ---
+    DEVICE_MODEL=$(getprop ro.product.model)
+    ZSH_VERSION=$ZSH_VERSION
+    
+    # Shorten uptime string (e.g., "1d 22h 7m")
+    UPTIME=$(uptime -p | sed -e 's/up //g' -e 's/ day, /d /' -e 's/ days, /d /' -e 's/ hours, /h /' -e 's/ hour, /h /' -e 's/ minutes/m/' -e 's/ minute/m/')
+    
+    # Shorten storage string (e.g., "61G / 227G (28%)")
+    STORAGE=$(df -h /data | awk 'NR==2 {print $3 " / " $2 " (" $5 ")"}')
+    
+    # Get battery info and create dynamic icon/color
+    BATTERY_JSON=$(termux-battery-status)
+        BATTERY_PERCENT=$(echo "$BATTERY_JSON" | grep -o 'percentage": [0-9]*' | awk '{print $2}')
+    BATTERY_STATUS=$(echo "$BATTERY_JSON" | grep -o 'status": "[^"]*' | sed 's/status": "//' | awk '{print toupper(substr($0,1,1))substr($0,2)}')
+
+    if [[ "$BATTERY_STATUS" == "Charging" ]]; then
+        BATTERY_ICON=""
+        BATTERY_COLOR=$GREEN
+    elif [[ "$BATTERY_PERCENT" -gt 80 ]]; then
+        BATTERY_ICON=""
+        BATTERY_COLOR=$GREEN
+    elif [[ "$BATTERY_PERCENT" -gt 50 ]]; then
+        BATTERY_ICON=""
+        BATTERY_COLOR=$GREEN
+    elif [[ "$BATTERY_PERCENT" -gt 20 ]]; then
+        BATTERY_ICON=""
+        BATTERY_COLOR=$YELLOW
+    else
+        BATTERY_ICON=""
+        BATTERY_COLOR=$RED
+    fi
+
+    # --- Display MOTD using a flexible single-column layout ---
+    clear
+    printf "${MAUVE}╔══════════════════════════════════════════════╗\n"
+    printf "║           ${LAVENDER}Welcome to ${BLUE}Termux${MAUVE}                  ║\n"
+    printf "╠══════════════════════════════════════════════╣\n"
+    printf "║ ${PINK}%-4s ${SUBTEXT1}%-10s ${TEXT}%-28s ${MAUVE}║\n" "" "Device:" "$DEVICE_MODEL"
+    printf "║ ${YELLOW}%-4s ${SUBTEXT1}%-10s ${TEXT}%-28s ${MAUVE}║\n" "" "Shell:" "Zsh $ZSH_VERSION"
+    printf "║ ${BLUE}%-4s ${SUBTEXT1}%-10s ${TEXT}%-28s ${MAUVE}║\n" "" "Uptime:" "$UPTIME"
+    printf "║ ${GREEN}%-4s ${SUBTEXT1}%-10s ${TEXT}%-28s ${MAUVE}║\n" "" "Storage:" "$STORAGE"
+    printf "║ ${BATTERY_COLOR}%-4s ${SUBTEXT1}%-10s ${TEXT}%-28s ${MAUVE}║\n" "$BATTERY_ICON" "Battery:" "$BATTERY_PERCENT% ($BATTERY_STATUS)"
+    printf "╚══════════════════════════════════════════════╝\n"
+    echo ""
+}
+
+# Run the welcome message function
+display_motd
+
+# --- Section 2: Shell Configuration & Tools ---
+# -----------------------------------------------------------------------------
+
+# --- Aliases ---
+alias ls='eza --icons'
+alias ll='eza -l --icons --header'
+alias lt='eza -T --icons'
+alias cat='bat'
+alias g='git'
+alias ga='git add'
+alias gc='git commit'
+alias gs='git status'
+alias gp='git push'
+alias gl='git log --oneline --graph --decorate'
+
+# --- History Control ---
+export HISTFILE=~/.zsh_history
+export HISTSIZE=10000
+export SAVEHIST=10000
+setopt HIST_IGNORE_DUPS
+
+# --- Pager options ---
+export PAGER="bat"
+# export MANPAGER="$HOME/.local/bin/manpager"
+# export MANPAGER="sh -c 'col -bx | bat --color=always --wrap=never -l man -p'"
+# export COMP_WORDBREAKS="${COMP_WORDBREAKS//:}"
+# Set a colorful theme for bat
+export BAT_THEME="TwoDark"
+export MANPATH="/data/data/com.termux/files/usr/share/man/:$MANPATH"
+# --- For neovim ---
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+
+# --- FZF Customization ---
+# See: https://github.com/junegunn/fzf#customization
+export FZF_DEFAULT_OPTS='--height 50% --layout=reverse --border=rounded --color=dark'
+
+# --- FZF (Fuzzy Finder) Setup ---
+# This enables fzf's keybindings (Ctrl+R, etc.)
+[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# --- FZF Integrations ---
+# Custom fzf functions and keybindings for git, cd, etc.
+
+# Change directory with fzf (Alt+C)
+fzf-cd() {
+  local dir
+  dir=$(find ${1:-.} -path '*/\.*' -prune \
+                  -o -type d -print 2> /dev/null | fzf +m) &&
+  cd "$dir"
+}
+zle -N fzf-cd
+bindkey '\ec' fzf-cd
+
+
+# Checkout git branch with fzf (Ctrl+G -> Ctrl+B)
+fzf-git-branch() {
+  local branches branch
+  branches=$(git branch --all | grep -v HEAD | sed 's/^[ *]*//') &&
+  branch=$(echo "$branches" |
+           fzf --height 40% --reverse --multi --ansi --preview="git log --oneline --graph --date=short --pretty='format:%C(auto)%h %d %s (%an) <%ad>'
+$(echo {} | sed 's#remotes/[^/]*/##')") &&
+  git checkout $(echo "$branch" | awk '{print $1}' | sed "s#remotes/[^/]*/##")
+}
+
+# View git commit with fzf (Ctrl+G -> Ctrl+H)
+fzf-git-commit() {
+  local commits commit
+  commits=$(git log --pretty=oneline --abbrev-commit --reverse) &&
+  commit=$(echo "$commits" | fzf --height 40% --reverse --tac +s +m -e --ansi --preview="git show --color=always {1}") &&
+  git show --color=always $(echo "$commit" | awk '{print $1}')
+}
+
+# Keybindings for FZF Git functions
+bindkey -s '^g^b' 'fzf-git-branch\n'
+bindkey -s '^g^h' 'fzf-git-commit\n'
+
+
+# --- Completions & Suggestions ---
+# Enable Zsh's completion system
+autoload -U compinit && compinit
+
+# Source zsh-autosuggestions plugin
+[ -f ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+# Source zsh-syntax-highlighting plugin
+[ -f ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Source and bind zsh-history-substring-search
+if [ -f ~/.zsh/zsh-history-substring-search/zsh-history-substring-search.zsh ]; then
+    source ~/.zsh/zsh-history-substring-search/zsh-history-substring-search.zsh
+    bindkey "^[[A" history-substring-search-up
+    bindkey "^[[B" history-substring-search-down
+fi
+
+
+# --- Zoxide (Intelligent cd) Setup ---
+eval "$(zoxide init zsh)"
+
+# --- Starship Prompt ---
+# ★★★ THIS MUST BE THE FINAL COMMAND ★★★
+# It sets the prompt after all other setup is complete.
+eval "$(starship init zsh)"
+
