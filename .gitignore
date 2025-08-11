@@ -1,0 +1,138 @@
+# ~/.gitignore
+# A comprehensive gitignore for dotfiles repositories.
+#
+# The guiding principle is to commit what you *configure* by hand,
+# and ignore what is *generated* by tools or contains *credentials*.
+
+# --- SECRETS & CREDENTIALS ---
+# This is the most important section. Never commit secrets.
+
+# GitHub CLI
+# This was the file that caused your original error.
+gh/hosts.yml
+
+# Generic secret files
+*.env
+.env
+.env.*
+!.env.example
+secrets.json
+credentials.json
+*.pem
+*.key
+*.token
+
+# SSH
+# While typically in ~/.ssh, if you symlink it, make sure to ignore it.
+.ssh/
+
+# GPG
+# Contains your private keys.
+.gnupg/
+
+# Cloud CLIs
+.aws/
+.gcloud/
+.azure/
+.config/gcloud/
+.config/doctl/
+.config/fly/
+
+# Kubernetes
+.kube/config
+
+# Package Manager Auth Tokens
+# These files can contain authentication tokens for private registries.
+.npmrc
+.pypirc
+.gem/credentials
+.bundle/config
+composer/auth.json
+
+# --- OS-SPECIFIC & SYSTEM FILES ---
+# Ignore system-generated files that have no place in a repo.
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+*.swp
+*.swo
+.Xauthority
+
+# --- EDITOR & IDE CONFIGURATION ---
+# Ignore project/workspace state files. Keep shared settings.
+
+# VSCode
+.vscode/
+# --- UN-IGNORE files you DO want to sync ---
+# The '!' negates a prior rule. Use this to share specific settings.
+!.vscode/settings.json
+!.vscode/keybindings.json
+!.vscode/snippets/
+!.vscode/extensions.json
+
+# JetBrains (IntelliJ, PyCharm, WebStorm, etc.)
+.idea/
+
+# Vim / Neovim
+.vim/
+.viminfo
+.nvimlog
+*.un~
+
+# Sublime Text
+*.sublime-workspace
+
+# --- LANGUAGE & BUILD ARTIFACTS ---
+# Useful if your dotfiles include small helper scripts.
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# Node.js
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json # Often machine-specific in a dotfiles context
+
+# Go
+*.o
+*.a
+*.so
+
+# --- CACHES & LOGS ---
+# Ignore application cache and log directories.
+
+.cache/
+.npm/
+.local/
+history
+.bash_history
+.zsh_history
+.python_history
+
+# Example for a specific tool
+# Starship prompt cache
+starship/match_cache.csv
+
